@@ -1,0 +1,71 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { PRESETS, resolvePreset } from '../src/presets.js';
+import { CRAWLERS } from '../data/crawlers.js';
+import { generateRobotsTxt } from '../src/generate.js';
+
+test('all presets have label, blurb, resolve', () => {
+  for (const p of Object.values(PRESETS)) {
+    assert.ok(p.label);
+    assert.ok(p.blurb);
+    assert.equal(typeof p.resolve, 'function');
+  }
+});
+
+test('block-all selects every crawler', () => {
+  assert.equal(resolvePreset('block-all').length, CRAWLERS.length);
+});
+
+test('training-only selects only training crawlers', () => {
+  for (const id of resolvePreset('training-only')) {
+    assert.equal(CRAWLERS.find((c) => c.id === id).category, 'training');
+  }
+});
+
+test('assistants-only selects only assistant crawlers', () => {
+  const ids = resolvePreset('assistants-only');
+  assert.ok(ids.length > 0);
+  for (const id of ids) {
+    assert.equal(CRAWLERS.find((c) => c.id === id).category, 'assistant');
+  }
+});
+
+test('search-safe selects only search-control tokens', () => {
+  const ids = resolvePreset('search-safe');
+  assert.ok(ids.length > 0);
+  for (const id of ids) {
+    assert.equal(CRAWLERS.find((c) => c.id === id).category, 'search');
+  }
+});
+
+test('big-four includes GPTBot, ClaudeBot, CCBot', () => {
+  const ids = resolvePreset('big-four');
+  assert.ok(ids.includes('gptbot'));
+  assert.ok(ids.includes('claudebot'));
+  assert.ok(ids.includes('ccbot'));
+});
+
+test('every preset resolves to only known crawler ids', () => {
+  const known = new Set(CRAWLERS.map((c) => c.id));
+  for (const key of Object.keys(PRESETS)) {
+    for (const id of resolvePreset(key)) {
+      assert.ok(known.has(id), `preset ${key} produced unknown id ${id}`);
+    }
+  }
+});
+
+test('every preset resolves to a non-empty selection', () => {
+  for (const key of Object.keys(PRESETS)) {
+    assert.ok(resolvePreset(key).length > 0, `preset ${key} is empty`);
+  }
+});
+
+test('unknown preset resolves to empty', () => {
+  assert.deepEqual(resolvePreset('nope'), []);
+});
+
+test('a preset selection generates a valid robots.txt', () => {
+  const txt = generateRobotsTxt(resolvePreset('big-four'), { comments: false });
+  assert.match(txt, /^User-agent: GPTBot$/m);
+  assert.match(txt, /^Disallow: \/$/m);
+});

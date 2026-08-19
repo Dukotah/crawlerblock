@@ -1,0 +1,27 @@
+{
+  "name": "crawlerblock",
+  "version": "1.0.0",
+  "description": "Pick which AI crawlers to block — GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot and 25+ more — and generate a ready-to-paste robots.txt in one click. No account, no guesswork.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Dukotah",
+  "homepage": "https://dukotah.github.io/crawlerblock/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Dukotah/crawlerblock.git"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "robots-txt",
+    "ai-crawlers",
+    "gptbot",
+    "claudebot",
+    "block-ai-scrapers",
+    "google-extended",
+    "web-scraping",
+    "ccbot",
+    "seo"
+  ]
+}

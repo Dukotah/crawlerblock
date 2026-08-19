@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CrawlerBlock — Block AI Crawlers & Generate robots.txt in One Click</title>
+  <meta name="description" content="Pick which AI crawlers to block — GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot and 25+ more — then generate a ready-to-paste robots.txt. No account, no guesswork. Everything runs in your browser." />
+  <meta name="color-scheme" content="light dark" />
+  <link rel="stylesheet" href="styles/main.css" />
+</head>
+<body>
+  <header class="site">
+    <div class="wrap">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">⛔</div>
+        <div>
+          <h1>CrawlerBlock</h1>
+        </div>
+      </div>
+      <p class="tagline">
+        Choose which AI crawlers to block — <strong>GPTBot</strong>, <strong>ClaudeBot</strong>,
+        <strong>PerplexityBot</strong>, <strong>Google-Extended</strong>, <strong>CCBot</strong> and
+        25+ more — then generate your <code>robots.txt</code> in one click and paste it into your
+        site. No account, no guesswork. Everything runs in your browser.
+      </p>
+      <nav class="header-links" aria-label="Page sections">
+        <a href="#tool">Build my robots.txt</a>
+        <a href="#diff">Compare with my current file</a>
+        <a href="#how">How it works</a>
+        <a href="https://github.com/Dukotah/crawlerblock">Source</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap" id="tool">
+    <!-- STEP 1: presets -->
+    <section class="card" aria-labelledby="s1">
+      <div class="step-label"><span class="step-num">1</span> Start fast</div>
+      <h2 id="s1">Pick a preset (optional)</h2>
+      <p class="hint">One click sets a sensible group. You can fine-tune below.</p>
+      <div class="presets" id="presets" aria-label="Blocklist presets"></div>
+    </section>
+
+    <!-- STEP 2: crawler picker -->
+    <section class="card" aria-labelledby="s2">
+      <div class="step-label"><span class="step-num">2</span> Choose crawlers</div>
+      <h2 id="s2">Which AI crawlers should be blocked?</h2>
+      <div class="toolbar">
+        <button type="button" id="select-all" class="ghost">Select all</button>
+        <button type="button" id="clear-all" class="ghost">Clear all</button>
+        <span class="count" id="count" aria-live="polite">0 crawlers selected</span>
+      </div>
+      <div id="crawlers" class="cats"></div>
+    </section>
+
+    <!-- STEP 3: options -->
+    <section class="card" aria-labelledby="s3">
+      <div class="step-label"><span class="step-num">3</span> Options</div>
+      <h2 id="s3">Fine-tune the output</h2>
+      <div class="options">
+        <div class="field">
+          <label for="mode">Rule type</label>
+          <select id="mode">
+            <option value="disallow">Disallow — block from the whole site</option>
+            <option value="allow">Allow — explicit allow-list</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="path">Path</label>
+          <input id="path" type="text" value="/" spellcheck="false" />
+        </div>
+        <div class="field">
+          <label for="crawl-delay">Crawl-delay (optional)</label>
+          <input id="crawl-delay" type="number" min="1" step="1" placeholder="none" />
+        </div>
+        <div class="field checks">
+          <label class="inline"><input id="comments" type="checkbox" checked /> Include comments</label>
+          <label class="inline"><input id="group" type="checkbox" /> Group by purpose</label>
+        </div>
+      </div>
+    </section>
+
+    <!-- OUTPUT -->
+    <section class="card output-card" aria-labelledby="s4">
+      <div class="step-label"><span class="step-num">4</span> Copy &amp; paste</div>
+      <h2 id="s4">Your robots.txt</h2>
+      <p class="hint">Paste this into the file at the <strong>root</strong> of your site: <code>https://yoursite.com/robots.txt</code>.</p>
+      <div class="output-actions">
+        <button type="button" id="copy-btn" class="primary">Copy</button>
+        <button type="button" id="download-btn" class="secondary">Download robots.txt</button>
+      </div>
+      <pre id="output" class="output" aria-label="Generated robots.txt" tabindex="0"></pre>
+    </section>
+
+    <!-- DIFF -->
+    <section class="card" id="diff-section" aria-labelledby="s5">
+      <div class="step-label"><span class="step-num">5</span> Optional</div>
+      <h2 id="s5">Already have a robots.txt?</h2>
+      <p class="hint">Paste your current file to see what CrawlerBlock would add versus what you already block.</p>
+      <label for="existing" class="sr-only">Your current robots.txt</label>
+      <textarea id="existing" spellcheck="false" placeholder="User-agent: GPTBot&#10;Disallow: /"></textarea>
+      <div id="diff" class="diff" hidden></div>
+    </section>
+  </main>
+
+  <section class="wrap prose" id="how">
+    <h2>How it works</h2>
+    <p>
+      <code>robots.txt</code> is a plain-text file at the root of your website that tells crawlers
+      which parts of your site they may fetch. A block is two lines: a
+      <code>User-agent:</code> naming the bot, and a <code>Disallow: /</code> telling it to stay out.
+      CrawlerBlock keeps a curated list of every known AI crawler's exact user-agent token so you
+      don't have to hunt through 25 different company docs.
+    </p>
+    <h3>Important: robots.txt is an honor system</h3>
+    <p>
+      Well-behaved crawlers obey <code>robots.txt</code>. It is <strong>not</strong> a firewall —
+      a bot that ignores the rules can still fetch your pages. For hard enforcement, also block
+      these user-agents at your web server or CDN (Cloudflare, nginx, Apache). CrawlerBlock's job
+      is to get the polite-web part exactly right.
+    </p>
+    <h3>Privacy</h3>
+    <p>
+      Everything runs locally in your browser. Nothing you select or paste is uploaded anywhere —
+      this is a static page with no backend.
+    </p>
+    <h3>Keeping the list current</h3>
+    <p>
+      New AI crawlers appear every month. The bundled list lives in
+      <code>data/crawlers.js</code>; contributions via pull request are welcome.
+    </p>
+  </section>
+
+  <footer class="wrap foot">
+    <p>
+      CrawlerBlock — MIT licensed. Built by
+      <a href="https://github.com/Dukotah">Dukotah</a>.
+      <a href="https://github.com/Dukotah/crawlerblock">Source &amp; issues</a>.
+    </p>
+  </footer>
+
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>
