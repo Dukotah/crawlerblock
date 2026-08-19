@@ -11,6 +11,7 @@ import {
   diffSelection,
   encodeState,
   decodeState,
+  sanitizePath,
   MODES,
 } from '../src/generate.js';
 import { CRAWLERS } from '../data/crawlers.js';
@@ -274,4 +275,67 @@ test('decodeState tolerates junk and empty hash', () => {
 test('decodeState drops unknown bot ids', () => {
   const back = decodeState('#bots=gptbot,fakebot');
   assert.deepEqual(back.ids, ['gptbot']);
+});
+
+// ── path sanitisation / injection hardening ────────────────────────
+test('sanitizePath keeps a normal path and forces a leading slash', () => {
+  assert.equal(sanitizePath('/private/'), '/private/');
+  assert.equal(sanitizePath('admin'), '/admin');
+});
+
+test('sanitizePath falls back to / for empty / whitespace / non-string', () => {
+  for (const v of ['', '   ', null, undefined, 42, {}]) {
+    assert.equal(sanitizePath(v), '/');
+  }
+});
+
+test('sanitizePath strips inline comments and interior whitespace', () => {
+  assert.equal(sanitizePath('/x # comment'), '/x');
+  assert.equal(sanitizePath('/a b'), '/ab');
+});
+
+test('generateRobotsTxt cannot be newline-injected via the path', () => {
+  // A crafted path (reachable through the deep-link URL hash) must not be able
+  // to smuggle extra directives into the copy-pasted robots.txt.
+  const evil = '/\nUser-agent: *\nDisallow: /everything';
+  const txt = generateRobotsTxt(['gptbot'], { path: evil, comments: false });
+  const lines = txt.split('\n');
+  // Exactly one User-agent and one Disallow line — no injected group.
+  assert.equal(lines.filter((l) => l.startsWith('User-agent:')).length, 1);
+  assert.equal(lines.filter((l) => l.startsWith('Disallow:')).length, 1);
+  assert.match(txt, /^User-agent: GPTBot$/m);
+  // The smuggled tokens collapse onto the single Disallow line — they never
+  // become their own directive lines.
+  assert.doesNotMatch(txt, /^User-agent: \*$/m);
+  assert.doesNotMatch(txt, /^Disallow: \/everything$/m);
+});
+
+test('generateRobotsTxt neutralises CR/LF and NUL in the path', () => {
+  for (const evil of ['/a\r\nDisallow: /b', '/a /b', '/a /b']) {
+    const txt = generateRobotsTxt(['gptbot'], { path: evil, comments: false });
+    assert.equal(txt.split('\n').filter((l) => l.startsWith('Disallow:')).length, 1);
+  }
+});
+
+test('generateRobotsTxt tolerates a non-string path', () => {
+  const txt = generateRobotsTxt(['gptbot'], { path: 12345, comments: false });
+  assert.match(txt, /^Disallow: \/$/m);
+});
+
+// ── further adversarial parsing ────────────────────────────────────
+test('parseBlockedCrawlers ignores Disallow: /* (wildcard, not a full block)', () => {
+  const robots = 'User-agent: GPTBot\nDisallow: /*';
+  assert.deepEqual(parseBlockedCrawlers(robots), []);
+});
+
+test('parseBlockedCrawlers: Allow re-open does not un-count a real block', () => {
+  const robots = 'User-agent: GPTBot\nDisallow: /\nAllow: /public';
+  assert.deepEqual(parseBlockedCrawlers(robots), ['gptbot']);
+});
+
+test('generateRobotsTxt handles a huge duplicated selection quickly', () => {
+  const big = Array(200000).fill('gptbot');
+  const txt = generateRobotsTxt(big, { comments: false });
+  // dedup + normalise => a single block
+  assert.equal(txt.split('\n').filter((l) => l.startsWith('User-agent:')).length, 1);
 });

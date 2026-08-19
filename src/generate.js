@@ -52,6 +52,33 @@ export function categoryState(selectedIds, categoryId) {
   return 'some';
 }
 
+/**
+ * Sanitise a user-supplied Disallow/Allow path into a single safe token.
+ *
+ * A robots.txt path is copy-pasted verbatim onto a live site, so it MUST NOT be
+ * able to smuggle extra directives. We strip anything that could break out of
+ * the single line: CR/LF and other control chars (newline injection reachable
+ * via the deep-link URL hash), inline `#` comments, and surrounding whitespace.
+ * A path must start with `/`; anything else (or an empty result) falls back to
+ * the safe default of blocking the whole site.
+ */
+export function sanitizePath(raw) {
+  if (typeof raw !== 'string') return '/';
+  // Cut at the first `#` (inline comment), then strip every whitespace and
+  // control character. A valid path token contains none of these; allowing them
+  // would let a crafted value (e.g. from the deep-link URL hash) break onto a
+  // new line and inject extra robots.txt directives into the copy-pasted file.
+  let out = '';
+  for (const ch of raw.split('#')[0]) {
+    const code = ch.codePointAt(0);
+    if (code <= 0x20 || code === 0x7f) continue; // drop controls + spaces
+    out += ch;
+  }
+  if (!out) return '/';
+  if (!out.startsWith('/')) return '/' + out;
+  return out;
+}
+
 const DEFAULT_OPTS = {
   mode: 'disallow', // 'disallow' | 'allow'
   path: '/', // path applied to each Disallow/Allow line
@@ -82,7 +109,7 @@ export function generateRobotsTxt(ids, opts = {}) {
   const o = { ...DEFAULT_OPTS, ...opts };
   const selected = normalizeSelection(ids);
   const directive = o.mode === 'allow' ? 'Allow' : 'Disallow';
-  const path = o.path && o.path.length ? o.path : '/';
+  const path = sanitizePath(o.path);
   const lines = [];
 
   if (o.comments) {
