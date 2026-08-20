@@ -21,7 +21,13 @@ const SITE = 'https://dukotah.github.io/crawlerblock/';
 /**
  * Sanitise a user-agent token for safe embedding in a server config / header.
  * Strips CR/LF and other control chars (so it can never start a new config
- * line) and collapses to a single trimmed token. Returns '' for junk.
+ * line) AND the two characters that could break out of a quoted directive
+ * value: the double-quote (ends the string in Apache `BrowserMatchNoCase "…"`,
+ * Caddy, nginx `add_header`, Cloudflare `contains "…"`) and the backslash (a
+ * literal `\` would corrupt the regex we build in escapeRegex, and has no
+ * legitimate place in a real UA token). Collapses to a single trimmed token.
+ * Returns '' for junk. Real curated tokens never contain these characters, so
+ * this is pure defense-in-depth against a crafted deep-link or a future bad PR.
  */
 export function sanitizeToken(raw) {
   if (typeof raw !== 'string') return '';
@@ -29,6 +35,7 @@ export function sanitizeToken(raw) {
   for (const ch of raw) {
     const code = ch.codePointAt(0);
     if (code < 0x20 || code === 0x7f) continue; // drop all control chars incl. CR/LF/TAB
+    if (ch === '"' || ch === '\\') continue; // drop quote/backslash breakout chars
     out += ch;
   }
   return out.trim();

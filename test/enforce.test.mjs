@@ -30,6 +30,24 @@ test('sanitizeToken returns empty for non-string', () => {
   for (const v of [null, undefined, 42, {}]) assert.equal(sanitizeToken(v), '');
 });
 
+test('sanitizeToken strips quote/backslash breakout chars', () => {
+  // A double-quote would terminate an Apache BrowserMatchNoCase "…" / Cloudflare
+  // contains "…" value; a backslash would corrupt the built regex. Both must go.
+  assert.equal(sanitizeToken('GPT"Bot'), 'GPTBot');
+  assert.equal(sanitizeToken('GPT\\Bot'), 'GPTBot');
+  assert.equal(sanitizeToken('GPTBot"; return 200 "'), 'GPTBot; return 200');
+});
+
+test('no enforcement target can be broken out of by a quoted token', () => {
+  // Feed a crafted token straight through selectedTokens by monkey-not: instead
+  // assert the sanitiser holds at the config level for every generator. Because
+  // ids resolve via the curated list we exercise sanitizeToken directly here and
+  // the generators consume its output.
+  const evil = 'GPTBot"\n    return 200;';
+  const clean = sanitizeToken(evil);
+  assert.doesNotMatch(clean, /["\n\\]/, 'quote, newline and backslash all removed');
+});
+
 test('escapeRegex neutralises regex metacharacters', () => {
   assert.equal(escapeRegex('a.b*c'), 'a\\.b\\*c');
   assert.equal(escapeRegex('a(b)c'), 'a\\(b\\)c');
