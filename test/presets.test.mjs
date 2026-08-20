@@ -1,7 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PRESETS, resolvePreset } from '../src/presets.js';
-import { CRAWLERS } from '../data/crawlers.js';
+import {
+  PRESETS,
+  resolvePreset,
+  categoryChips,
+  companyChips,
+  resolveChip,
+} from '../src/presets.js';
+import { CRAWLERS, companies } from '../data/crawlers.js';
 import { generateRobotsTxt } from '../src/generate.js';
 
 test('all presets have label, blurb, resolve', () => {
@@ -68,4 +74,48 @@ test('a preset selection generates a valid robots.txt', () => {
   const txt = generateRobotsTxt(resolvePreset('big-four'), { comments: false });
   assert.match(txt, /^User-agent: GPTBot$/m);
   assert.match(txt, /^Disallow: \/$/m);
+});
+
+// ── category / company chips ───────────────────────────────────────
+test('categoryChips returns one chip per category, each resolving non-empty', () => {
+  const chips = categoryChips();
+  assert.ok(chips.length >= 3);
+  for (const chip of chips) {
+    assert.match(chip.id, /^cat:/);
+    assert.ok(chip.resolve().length > 0, `${chip.id} empty`);
+  }
+});
+
+test('companyChips returns one chip per company', () => {
+  const chips = companyChips();
+  assert.equal(chips.length, companies().length);
+  assert.ok(chips.some((c) => c.label.includes('OpenAI')));
+});
+
+test('resolveChip resolves a category chip to only that category', () => {
+  const ids = resolveChip('cat:training');
+  assert.ok(ids.length > 0);
+  for (const id of ids) {
+    assert.equal(CRAWLERS.find((c) => c.id === id).category, 'training');
+  }
+});
+
+test('resolveChip resolves a company chip to only that company', () => {
+  const ids = resolveChip('co:OpenAI');
+  assert.ok(ids.includes('gptbot'));
+  for (const id of ids) {
+    assert.equal(CRAWLERS.find((c) => c.id === id).company, 'OpenAI');
+  }
+});
+
+test('resolveChip returns [] for junk / unknown prefixes', () => {
+  for (const v of ['', null, 42, 'nope', 'cat:zzz', 'co:Nobody']) {
+    assert.deepEqual(resolveChip(v), []);
+  }
+});
+
+test('company chips cover every crawler across all companies', () => {
+  const covered = new Set();
+  for (const chip of companyChips()) resolveChip(chip.id).forEach((id) => covered.add(id));
+  assert.equal(covered.size, CRAWLERS.length);
 });

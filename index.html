@@ -6,6 +6,13 @@
   <title>CrawlerBlock — Block AI Crawlers & Generate robots.txt in One Click</title>
   <meta name="description" content="Pick which AI crawlers to block — GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot and 25+ more — then generate a ready-to-paste robots.txt. No account, no guesswork. Everything runs in your browser." />
   <meta name="color-scheme" content="light dark" />
+  <link rel="canonical" href="https://dukotah.github.io/crawlerblock/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="CrawlerBlock — Block AI Crawlers (robots.txt + nginx/Apache/Caddy/Cloudflare)" />
+  <meta property="og:description" content="Pick which AI crawlers to block, then generate robots.txt AND real server/CDN enforcement (nginx, Apache, Caddy, Cloudflare WAF) plus noai meta, X-Robots-Tag, TDM header and ai.txt — from one selection." />
+  <meta property="og:image" content="https://dukotah.github.io/crawlerblock/og.svg" />
+  <meta property="og:url" content="https://dukotah.github.io/crawlerblock/" />
+  <meta name="twitter:card" content="summary_large_image" />
   <link rel="stylesheet" href="styles/main.css" />
 </head>
 <body>
@@ -24,9 +31,11 @@
         site. No account, no guesswork. Everything runs in your browser.
       </p>
       <nav class="header-links" aria-label="Page sections">
-        <a href="#tool">Build my robots.txt</a>
-        <a href="#diff">Compare with my current file</a>
+        <a href="#tool">Build my rules</a>
+        <a href="#enforcement">Server / CDN enforcement</a>
+        <a href="#diff-section">Compare with my current file</a>
         <a href="#how">How it works</a>
+        <a href="crawlers.json">JSON export</a>
         <a href="https://github.com/Dukotah/crawlerblock">Source</a>
       </nav>
     </div>
@@ -39,12 +48,19 @@
       <h2 id="s1">Pick a preset (optional)</h2>
       <p class="hint">One click sets a sensible group. You can fine-tune below.</p>
       <div class="presets" id="presets" aria-label="Blocklist presets"></div>
+      <p class="hint">Or add a whole group — these auto-cover any future bot in that category or company:</p>
+      <div class="chips" id="chips" aria-label="Category and company quick-add"></div>
     </section>
 
     <!-- STEP 2: crawler picker -->
     <section class="card" aria-labelledby="s2">
       <div class="step-label"><span class="step-num">2</span> Choose crawlers</div>
       <h2 id="s2">Which AI crawlers should be blocked?</h2>
+      <p class="list-updated" id="list-updated" aria-live="polite"></p>
+      <div class="picker-filters">
+        <input id="crawler-filter" type="search" placeholder="Search bots (e.g. openai, gptbot)…" spellcheck="false" aria-label="Search crawlers" />
+        <select id="company-filter" aria-label="Filter by company"></select>
+      </div>
       <div class="toolbar">
         <button type="button" id="select-all" class="ghost">Select all</button>
         <button type="button" id="clear-all" class="ghost">Clear all</button>
@@ -81,22 +97,34 @@
     </section>
 
     <!-- OUTPUT -->
-    <section class="card output-card" aria-labelledby="s4">
+    <section class="card output-card" id="enforcement" aria-labelledby="s4">
       <div class="step-label"><span class="step-num">4</span> Copy &amp; paste</div>
-      <h2 id="s4">Your robots.txt</h2>
-      <p class="hint">Paste this into the file at the <strong>root</strong> of your site: <code>https://yoursite.com/robots.txt</code>.</p>
+      <h2 id="s4">Your blocking config</h2>
+      <p class="hint">
+        Same selection, every layer. <code>robots.txt</code> is the polite request; the
+        <strong>nginx / Apache / Caddy / Cloudflare</strong> tabs are hard enforcement that actually
+        returns <code>403</code> to bots that ignore the file. The last tabs emit the broader
+        opt-out signals (<code>noai</code> meta, <code>X-Robots-Tag</code>, a TDM reservation header,
+        and an <code>ai.txt</code> stub).
+      </p>
+      <div class="tabs" id="output-tabs" role="tablist" aria-label="Output format"></div>
       <div class="output-actions">
         <button type="button" id="copy-btn" class="primary">Copy</button>
         <button type="button" id="download-btn" class="secondary">Download robots.txt</button>
       </div>
-      <pre id="output" class="output" aria-label="Generated robots.txt" tabindex="0"></pre>
+      <pre id="output" class="output" aria-label="Generated output" tabindex="0"></pre>
     </section>
 
     <!-- DIFF -->
     <section class="card" id="diff-section" aria-labelledby="s5">
       <div class="step-label"><span class="step-num">5</span> Optional</div>
       <h2 id="s5">Already have a robots.txt?</h2>
-      <p class="hint">Paste your current file to see what CrawlerBlock would add versus what you already block.</p>
+      <p class="hint">Type your site and we'll try to pull <code>/robots.txt</code> for you, or paste it below. We show exactly what CrawlerBlock would add versus what you already block.</p>
+      <div class="picker-filters">
+        <input id="site-url" type="text" placeholder="yoursite.com" spellcheck="false" aria-label="Your site URL" />
+        <button type="button" id="fetch-btn" class="secondary">Fetch /robots.txt</button>
+      </div>
+      <p class="hint" id="fetch-status" aria-live="polite"></p>
       <label for="existing" class="sr-only">Your current robots.txt</label>
       <textarea id="existing" spellcheck="false" placeholder="User-agent: GPTBot&#10;Disallow: /"></textarea>
       <div id="diff" class="diff" hidden></div>
@@ -115,9 +143,24 @@
     <h3>Important: robots.txt is an honor system</h3>
     <p>
       Well-behaved crawlers obey <code>robots.txt</code>. It is <strong>not</strong> a firewall —
-      a bot that ignores the rules can still fetch your pages. For hard enforcement, also block
-      these user-agents at your web server or CDN (Cloudflare, nginx, Apache). CrawlerBlock's job
-      is to get the polite-web part exactly right.
+      a bot that ignores the rules can still fetch your pages. That's why CrawlerBlock now generates
+      <strong>server and CDN enforcement</strong> from the same selection: an nginx user-agent map
+      that returns <code>403</code>, an Apache <code>.htaccess</code> rule, a Caddy snippet, and a
+      Cloudflare WAF expression. Those actually stop bots that ignore the polite file.
+    </p>
+    <h3>Beyond robots.txt: the wider opt-out signals</h3>
+    <p>
+      A December 2025 German ruling (<em>Kneschke v. LAION</em>) made a machine-readable, multi-signal
+      opt-out legally load-bearing in the EU. CrawlerBlock also emits a <code>noai</code>/<code>noimageai</code>
+      meta tag, an <code>X-Robots-Tag</code> response header, a TDM reservation header, and an
+      <code>ai.txt</code> stub — so your opt-out is declared everywhere a crawler might look.
+    </p>
+    <h3>Provenance you can check</h3>
+    <p>
+      Every crawler carries a <strong>verified date</strong> (re-checked against the operator's own
+      docs) and legacy/seen-in-the-wild tokens are marked <strong>speculative</strong> rather than
+      presented with false confidence. The whole curated list is also published as a machine-readable
+      <a href="crawlers.json">crawlers.json</a> you can cite or automate against.
     </p>
     <h3>Privacy</h3>
     <p>

@@ -1,7 +1,7 @@
 {
   "name": "crawlerblock",
-  "version": "1.0.0",
-  "description": "Pick which AI crawlers to block — GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot and 25+ more — and generate a ready-to-paste robots.txt in one click. No account, no guesswork.",
+  "version": "2.0.0",
+  "description": "Pick which AI crawlers to block — GPTBot, ClaudeBot, PerplexityBot, Google-Extended, CCBot and 25+ more — and generate robots.txt PLUS real server/CDN enforcement (nginx, Apache, Caddy, Cloudflare WAF) and the wider opt-out signals (noai meta, X-Robots-Tag, TDM header, ai.txt) from one selection. No account, no guesswork.",
   "type": "module",
   "license": "MIT",
   "author": "Dukotah",
@@ -22,6 +22,11 @@
     "google-extended",
     "web-scraping",
     "ccbot",
-    "seo"
+    "seo",
+    "nginx",
+    "cloudflare-waf",
+    "x-robots-tag",
+    "noai",
+    "tdm"
   ]
 }

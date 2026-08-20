@@ -321,8 +321,62 @@ textarea {
   border: 0;
 }
 
+/* Category / company quick-add chips */
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.chip {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip:active { transform: translateY(1px); }
+
+/* Picker filters + freshness line */
+.list-updated { color: var(--muted); font-size: 12px; margin: 0 0 10px; }
+.picker-filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.picker-filters input,
+.picker-filters select {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 14px;
+}
+.picker-filters input { flex: 1 1 220px; min-width: 0; }
+
+/* Provenance badges + per-bot links + anchor highlight */
+.bot-title { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.bot-badge { font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
+.bot-badge.verified { color: var(--ok); border: 1px solid var(--ok); }
+.bot-badge.speculative { color: var(--accent-2); border: 1px solid var(--accent-2); }
+.bot-links { display: flex; flex-direction: column; gap: 4px; align-items: flex-end; align-self: center; }
+.bot-anchor, .bot-docs { color: var(--muted); font-size: 12px; text-decoration: none; }
+.bot-anchor:hover, .bot-docs:hover { color: var(--accent); text-decoration: underline; }
+.bot { scroll-margin-top: 16px; }
+.bot.highlight { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent) inset; }
+
+/* Output format tabs */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tab {
+  background: var(--panel-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  border-radius: 8px 8px 0 0;
+  padding: 7px 12px;
+  font-size: 13px;
+  cursor: pointer;
+}
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--text); border-color: var(--accent); border-bottom-color: transparent; font-weight: 700; }
+
 @media (max-width: 560px) {
   .bot { grid-template-columns: 20px 1fr; }
-  .bot-docs { grid-column: 2; justify-self: start; }
+  .bot-links { grid-column: 2; flex-direction: row; align-items: center; }
   h1 { font-size: 26px; }
 }

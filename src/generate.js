@@ -4,7 +4,7 @@
 // returns strings/objects. That keeps it fully testable under node and means
 // index.html is the only file that touches the browser.
 
-import { CRAWLERS, CATEGORIES, crawlerById } from '../data/crawlers.js';
+import { CRAWLERS, CATEGORIES, crawlerById, LIST_LAST_UPDATED } from '../data/crawlers.js';
 
 /** Directive mode for the generated block. */
 export const MODES = {
@@ -93,6 +93,7 @@ function headerComment() {
   return [
     '# robots.txt — AI crawler rules',
     '# Generated with CrawlerBlock (https://dukotah.github.io/crawlerblock/)',
+    `# Verified: ${LIST_LAST_UPDATED} — crawler list last reviewed against operator docs.`,
     '# Note: robots.txt is an honor system. Well-behaved bots obey it;',
     '# for hard enforcement, block these user-agents at your server/CDN too.',
   ];
@@ -237,6 +238,46 @@ export function diffSelection(selectedIds, existingRobotsText) {
     alreadyBlocked: order(alreadyBlocked),
     toAdd: order(toAdd),
     extra: order(extra),
+  };
+}
+
+/**
+ * Build the two-line robots.txt block for a single crawler — the copy-paste
+ * answer to "how to block <bot>". Used by the per-crawler explainer cards.
+ */
+export function robotsLineFor(id) {
+  const c = crawlerById(id);
+  if (!c) return '';
+  return `User-agent: ${c.ua}\nDisallow: /`;
+}
+
+/**
+ * A short, deterministic "How to block <name>" explainer for a single crawler —
+ * the per-bot landing content behind each #<id> deep anchor. Returns plain
+ * strings (no HTML) so it is testable and the DOM layer decides how to render.
+ *
+ * @returns {{ id, ua, name, company, heading, paragraph, robotsLine, confidence,
+ *             lastVerified, note, docs } | null}
+ */
+export function explainerFor(id) {
+  const c = crawlerById(id);
+  if (!c) return null;
+  const conf =
+    c.confidence === 'speculative'
+      ? 'This token is legacy or seen-in-the-wild rather than clearly current operator documentation, so treat it as best-effort coverage.'
+      : 'This is an operator-documented user-agent token verified against its own docs.';
+  return {
+    id: c.id,
+    ua: c.ua,
+    name: c.name,
+    company: c.company,
+    heading: `How to block ${c.name}`,
+    paragraph: `${c.name} is run by ${c.company}. ${c.purpose} ${conf}`,
+    robotsLine: robotsLineFor(id),
+    confidence: c.confidence === 'speculative' ? 'speculative' : 'verified',
+    lastVerified: c.lastVerified || null,
+    note: c.note || null,
+    docs: c.docs,
   };
 }
 
